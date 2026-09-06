@@ -2,14 +2,16 @@
  * Trending & viral tech topic engine for automated blog generation.
  * 
  * Strategy:
- * - Instead of a static topic list, we ask the AI itself to pick trending topics
- * - We track recently generated titles in MongoDB to avoid repetition
- * - Each call returns a fresh, viral-worthy topic prompt
+ * - FIRST: Scrape real-time trending news from HN, Dev.to, Google News
+ * - Feed actual current headlines to the AI so it writes about TODAY's news
+ * - Fall back to static topic list only if all scrapers fail
+ * - Track recently generated titles in MongoDB to avoid repetition
  */
 
 import { getDb } from '@/lib/mongodb';
+import { getTrendingNewsHeadlines, formatHeadlinesForPrompt } from '@/lib/trending-news';
 
-// Broad category pool — the AI picks a trending angle within each
+// Broad category pool — FALLBACK ONLY when news scraping fails
 const TOPIC_CATEGORIES = [
   // Hot & Trending
   "Latest AI breakthroughs and announcements (GPT, Claude, Gemini, open-source models)",
@@ -86,10 +88,11 @@ const TOPIC_CATEGORIES = [
 ];
 
 /**
- * Get a trending topic that hasn't been used recently.
+ * Get a trending topic based on REAL-TIME news.
+ * First tries to scrape live headlines, falls back to static list.
  * Checks MongoDB for recently generated blog titles to avoid repetition.
  */
-export async function getTrendingTopic(): Promise<string> {
+export async function getTrendingTopic(): Promise<{ topicHint: string; headlines: string }> {
   const db = await getDb();
   
   // Get titles of blogs generated in the last 30 days
@@ -104,17 +107,45 @@ export async function getTrendingTopic(): Promise<string> {
     .toArray();
   
   const recentTitles = recentBlogs.map(b => b.title?.toLowerCase() || '');
+  
+  // Try to fetch real-time trending news
+  let headlines = '';
+  try {
+    const trendingHeadlines = await getTrendingNewsHeadlines();
+    
+    if (trendingHeadlines.length > 0) {
+      // Filter out headlines that are too similar to recent blog titles
+      const freshHeadlines = trendingHeadlines.filter(h => {
+        const headlineWords = h.title.toLowerCase().split(/\s+/);
+        // Check if headline is too similar to any recent blog
+        const isTooSimilar = recentTitles.some(recent => {
+          const matchingWords = headlineWords.filter(w => w.length > 4 && recent.includes(w));
+          return matchingWords.length >= 3; // 3+ matching words = too similar
+        });
+        return !isTooSimilar;
+      });
+      
+      const headlinesToUse = freshHeadlines.length >= 3 ? freshHeadlines : trendingHeadlines;
+      headlines = formatHeadlinesForPrompt(headlinesToUse);
+      
+      console.log(`[BlogTopics] Using ${headlinesToUse.length} real-time headlines for blog generation`);
+      
+      return {
+        topicHint: 'REAL-TIME TRENDING NEWS (see headlines below)',
+        headlines,
+      };
+    }
+  } catch (error) {
+    console.warn('[BlogTopics] Real-time news fetch failed, falling back to static topics:', error);
+  }
+  
+  // Fallback: Use static topic list
+  console.log('[BlogTopics] Falling back to static topic list');
+  
   const recentTags = recentBlogs.flatMap(b => b.tags || []).map(t => t.toLowerCase());
-  const recentCategories = recentBlogs.map(b => b.category?.toLowerCase() || '');
   
-  // Filter out categories that have been used too often recently
-  const categoryUsage: Record<string, number> = {};
-  recentCategories.forEach(c => { categoryUsage[c] = (categoryUsage[c] || 0) + 1; });
-  
-  // Shuffle the topics and pick one that's least represented
   const shuffled = [...TOPIC_CATEGORIES].sort(() => Math.random() - 0.5);
   
-  // Try to find a topic whose keywords aren't overrepresented in recent posts
   for (const topic of shuffled) {
     const topicWords = topic.toLowerCase().split(/\s+/);
     const overlapScore = topicWords.reduce((score, word) => {
@@ -123,23 +154,26 @@ export async function getTrendingTopic(): Promise<string> {
       return score;
     }, 0);
     
-    // Low overlap = good, pick this topic
     if (overlapScore < 4) {
-      return topic;
+      return { topicHint: topic, headlines: '' };
     }
   }
   
-  // Fallback: just return a random topic
-  return shuffled[0];
+  return { topicHint: shuffled[0], headlines: '' };
 }
 
 /**
  * Build the full prompt for generating a trending, viral blog post.
+ * Now includes real-time headlines when available.
  */
-export function buildBlogPrompt(topicHint: string): string {
+export function buildBlogPrompt(topicHint: string, headlines: string = ''): string {
+  const headlinesSection = headlines 
+    ? `\n\nHERE ARE TODAY'S REAL TRENDING TECH HEADLINES (scraped just now):\n${headlines}\n\nYOU MUST pick one of these headlines or combine 2-3 related ones and write a deep-dive analytical blog post about it. Reference the actual news/event. Make the reader feel like they are reading about something that literally just happened.`
+    : '';
+
   return `You are an expert tech blogger who writes viral, trending articles for a developer's portfolio blog.
 
-TOPIC DIRECTION: "${topicHint}"
+TOPIC DIRECTION: "${topicHint}"${headlinesSection}
 
 YOUR MISSION:
 1. Pick a SPECIFIC, trending angle within this topic area — something developers are actively discussing RIGHT NOW
@@ -147,6 +181,7 @@ YOUR MISSION:
 3. Make it feel like a HOT TAKE or deep analysis that would go viral on Twitter/X and Hacker News
 4. Focus on insights, analysis, opinions, comparisons, trends, and real-world impact
 5. Be opinionated — developers love strong, well-argued opinions
+6. Reference the ACTUAL current news event or announcement if headlines were provided
 
 CONTENT STYLE — THIS IS CRITICAL:
 - Write INFORMATIONAL and ANALYTICAL content. Think opinion pieces, trend analysis, industry commentary, comparisons, and deep dives.

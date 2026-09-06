@@ -62,9 +62,9 @@ export async function POST(req: NextRequest) {
     // ── Generate blogs ────────────────────────────────────────────────
     for (let i = 0; i < count; i++) {
       try {
-        // 1. Pick a trending topic
-        const topicHint = await getTrendingTopic();
-        const prompt = buildBlogPrompt(topicHint);
+        // 1. Pick a trending topic (now scrapes real-time news!)
+        const { topicHint, headlines } = await getTrendingTopic();
+        const prompt = buildBlogPrompt(topicHint, headlines);
 
         // 2. Generate blog content with AI
         const result = await generateText({
