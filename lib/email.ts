@@ -70,3 +70,36 @@ export async function notifyBlogPublished(blog: BlogNotificationData) {
     console.error('[EmailJS] Request failed:', err);
   }
 }
+
+/** Tells the owner about a new enquiry, using the same EmailJS template as the blog notifications. */
+export async function notifyEnquiry(e: { name: string; email: string; phone: string; replyBy: string; message: string }) {
+  const to = process.env.NOTIFICATION_EMAIL;
+  if (!process.env.EMAILJS_SERVICE_ID || !process.env.EMAILJS_TEMPLATE_ID || !to) {
+    console.warn('[EmailJS] Keys not configured, enquiry saved without a notification');
+    return;
+  }
+  const plain = (s: string) => s.replace(/[<>]/g, '');
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.nahraf.tech';
+  const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(8000),
+    body: JSON.stringify({
+      service_id: process.env.EMAILJS_SERVICE_ID,
+      template_id: process.env.EMAILJS_TEMPLATE_ID,
+      user_id: process.env.EMAILJS_PUBLIC_KEY,
+      accessToken: process.env.EMAILJS_PRIVATE_KEY,
+      template_params: {
+        to_email: to,
+        blog_title: `New enquiry from ${plain(e.name)}`,
+        blog_url: `${siteUrl}/admin/dashboard/enquiries`,
+        blog_source: 'Portalstride contact form',
+        blog_category: `Reply by ${e.replyBy}`,
+        blog_tags: plain([e.email, e.phone].filter(Boolean).join(', ')),
+        blog_excerpt: plain(e.message),
+        blog_image: `${siteUrl}/portalstride/share.png`,
+      },
+    }),
+  });
+  if (!response.ok) throw new Error(`EmailJS answered ${response.status}`);
+}

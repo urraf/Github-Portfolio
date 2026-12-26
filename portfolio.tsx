@@ -124,6 +124,9 @@ export default function Component({ data }: PortfolioProps) {
                 <Link href="/client-work" className="text-[#7d8590] hover:text-white transition-colors whitespace-nowrap">
                   Client Work
                 </Link>
+                <Link href="/portalstride" className="text-[#7d8590] hover:text-white transition-colors whitespace-nowrap">
+                  Portalstride
+                </Link>
               </nav>
             </div>
             <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
@@ -192,6 +195,9 @@ export default function Component({ data }: PortfolioProps) {
                 </Link>
                 <Link href="/client-work" className="text-[#7d8590] hover:text-white transition-colors py-1 w-full">
                   Client Work
+                </Link>
+                <Link href="/portalstride" className="text-[#7d8590] hover:text-white transition-colors py-1 w-full">
+                  Portalstride
                 </Link>
                 <Link href={socialLinks.github}
                   target="_blank" rel="noopener noreferrer"

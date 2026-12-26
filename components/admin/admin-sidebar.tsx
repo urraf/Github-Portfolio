@@ -20,11 +20,13 @@ import {
   GitPullRequest,
   HandCoins,
   Command,
+  Inbox,
 } from "lucide-react"
 import { useState } from "react"
 
 const navItems = [
   { href: "/admin/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/admin/dashboard/enquiries", label: "Enquiries", icon: Inbox },
   { href: "/admin/dashboard/profile", label: "Profile", icon: User },
   { href: "/admin/dashboard/projects", label: "Projects", icon: Code },
   { href: "/admin/dashboard/experience", label: "Experience", icon: Briefcase },

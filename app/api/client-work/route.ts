@@ -6,7 +6,8 @@ export async function GET() {
   try {
     const db = await getDb();
     const entries = await db.collection('clientWork')
-      .find({})
+      // Prices are private: they stay in the admin panel and never reach visitors.
+      .find({}, { projection: { cost: 0 } })
       .sort({ order: 1, createdAt: -1 })
       .toArray();
 

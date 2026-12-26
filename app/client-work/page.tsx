@@ -13,7 +13,6 @@ interface ClientWork {
   projectUrl: string
   description: string
   techStack: string[]
-  cost?: string
   status: string
   testimonial: string
   imageUrl?: string
@@ -66,6 +65,14 @@ export default function ClientWorkPublicPage() {
           </div>
         </div>
 
+        <Link href="/portalstride" className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-[#30363d] bg-[#161b22] p-5 hover:border-[#58a6ff]/60 transition-colors">
+          <span>
+            <span className="block text-lg font-semibold text-white">Portalstride - Nahraf</span>
+            <span className="text-[#8b949e]">My studio for booking, ordering and client portals, with ten live client projects.</span>
+          </span>
+          <span className="text-[#58a6ff] font-medium whitespace-nowrap">See the projects</span>
+        </Link>
+
         {loading ? (
           <div className="flex justify-center py-20">
             <div className="h-8 w-8 border-2 border-[#58a6ff]/30 border-t-[#58a6ff] rounded-full animate-spin" />
@@ -116,11 +123,6 @@ export default function ClientWorkPublicPage() {
                         <div className="space-y-1.5 flex-1">
                           <div className="flex items-center gap-3 flex-wrap">
                             <h2 className="text-xl sm:text-2xl font-bold text-white group-hover:text-[#58a6ff] transition-colors">{entry.title}</h2>
-                            {entry.cost && (
-                              <Badge className="bg-[#2ea043]/10 text-[#3fb950] border-[#2ea043]/30 font-medium text-sm px-2.5 shadow-[0_0_10px_rgba(46,160,67,0.1)]">
-                                {entry.cost}
-                              </Badge>
-                            )}
                             <Badge className={
                               entry.status === 'Completed'
                                 ? "bg-[#238636]/10 text-[#3fb950] border-[#238636]/30 shadow-[0_0_10px_rgba(35,134,54,0.1)]"
