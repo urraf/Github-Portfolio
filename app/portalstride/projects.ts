@@ -6,7 +6,7 @@ export type Project = {
   name: string; kind: string; title: string; text: string; points: string[]
   /** Leave out when there is nothing online to open, and say why in `note`. */
   url?: string; note?: string
-  /** File name in public/portalstride. Without one, the name is shown on a coloured panel. */
+  /** Name of the pictures in public/portalstride: name-640.webp, name-960.webp and name-1360.webp (16:10). Without one, the name is shown on a coloured panel. */
   image?: string
 }
 

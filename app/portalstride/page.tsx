@@ -1,6 +1,5 @@
 import type { Metadata } from "next"
 import { Sofia_Sans, Sofia_Sans_Extra_Condensed } from "next/font/google"
-import Image from "next/image"
 import Link from "next/link"
 import { DEMO_URL, MORE, OWN, PROJECTS, type Project } from "./projects"
 import { Contact } from "./contact"
@@ -36,9 +35,15 @@ function Details({ p }: { p: Project }) {
   )
 }
 
+/** Ready-made sizes: resizing on request takes the host several seconds per picture. */
+function Picture({ name, sizes, eager }: { name: string; sizes: string; eager?: boolean }) {
+  const file = (w: number) => `/portalstride/${name}-${w}.webp`
+  return <img src={file(960)} srcSet={[640, 960, 1360].map((w) => `${file(w)} ${w}w`).join(", ")} sizes={sizes} alt="" width={1360} height={850} loading={eager ? "eager" : "lazy"} decoding="async" />
+}
+
 function Shot({ p, sizes, eager }: { p: Project; sizes: string; eager?: boolean }) {
   if (!p.image) return <div className={s.panel} aria-hidden="true"><span>{p.name}</span></div>
-  const picture = <Image src={`/portalstride/${p.image}.jpg`} alt="" width={1360} height={850} sizes={sizes} loading={eager ? "eager" : "lazy"} />
+  const picture = <Picture name={p.image} sizes={sizes} eager={eager} />
   return p.url
     ? <a className={s.shot} href={p.url} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true">{picture}</a>
     : <div className={s.shot} aria-hidden="true">{picture}</div>
@@ -79,7 +84,7 @@ export default function PortalstridePage() {
             </p>
           </div>
           <div className={s.stack} aria-hidden="true">
-            {HERO.map((name) => <Image key={name} src={`/portalstride/${name}.jpg`} alt="" width={1360} height={850} sizes="(max-width: 900px) 80vw, 38vw" priority />)}
+            {HERO.map((name) => <Picture key={name} name={name} sizes="(max-width: 900px) 80vw, 38vw" eager />)}
           </div>
         </section>
 
